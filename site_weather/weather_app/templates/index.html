@@ -1,161 +1,55 @@
 {% load static %}
-
-<!DOCTYPE html>
-<html lang="en">
-
+<!doctype html>
+<html lang="ru">
 <head>
-    <title>Прогноз погоды</title>
-    <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/3.3.7/css/bootstrap.min.css">
-    <link rel="stylesheet" href="https://code.jquery.com/ui/1.12.1/themes/base/jquery-ui.css">
-    <link rel="stylesheet" href="{% static 'css/normalize.css' %}">
-    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#102039">
+  <title>Небо — погода по часам и на неделю</title>
+  <link rel="icon" href="{% static 'images/cloud.svg' %}">
+  <link rel="stylesheet" href="{% static 'css/style.css' %}">
+  <script defer src="{% static 'js/script.js' %}"></script>
 </head>
-
 <body>
-    <header class="header">
-        <div class="container">
-            <div class="header_items">
-                <script class="date">
-                    var d = new Date();
-                    var days = ["Воскресенье", "Понедельник", "Вторник", "Среда", "Четверг", "Пятница", "Суббота"];
-                    document.write(days[d.getDay()] + ", " + d.getDate() + " " + getMonthName(d.getMonth()) + " " +
-                        d.getFullYear());
-
-                    function getMonthName(monthIndex) {
-                        var months = ["Января", "Февраля", "Марта", "Апреля", "Мая", "Июня", "Июля", "Августа",
-                            "Сентября", "Октября", "Ноября", "Декабря"
-                        ];
-                        return months[monthIndex];
-                    }
-                </script>
-            </div>
+  <header>
+    <div class="wrap">
+      <div class="toolbar">
+        <a class="logo" href="{% url 'index.html' %}"><img alt="" width="43" height="38" src="{% static 'images/cloud.svg' %}">Небо</a>
+        <form id="search" role="search" autocomplete="off">
+          <button aria-label="Найти город"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg></button>
+          <input type="search" id="city" aria-label="Название города" placeholder="Найти город" maxlength="100" role="combobox" aria-autocomplete="list" aria-controls="choices" aria-expanded="false">
+          <div id="choices" role="listbox" aria-label="Варианты городов" hidden></div>
+        </form>
+        <div id="units" role="group" aria-label="Единицы температуры">
+          <button value="C" aria-pressed="true">°C</button><button value="F" aria-pressed="false">°F</button>
         </div>
-    </header>
-    <main class="main">
-        <div class="container">
-            <h1 class="title">Прогноз погоды для <input class="input_name_city" type="text" id="city"
-                    placeholder="Название города"> <button id="addToFavoritesButton"
-                    class="add-favorite-button">+</button></h1>
-            <div id="weather"></div>
-            <div id="city-suggestion" class="city-suggestion"></div>
+      </div>
+      <div id="feedback" role="status"></div>
+      <div id="current" hidden>
+        <div class="place"><h1 id="location"></h1><button id="star" aria-label="В избранное" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 2.7 15 9l7 1-5 4.8 1.2 6.8L12 18.4l-6.2 3.2L7 14.8 2 10l7-1z"/></svg></button></div>
+        <p id="clock"></p>
+        <div class="reading"><strong id="temperature"></strong><div id="condition"></div></div>
+        <div class="details">
+          <span><svg viewBox="0 0 24 24"><path d="M9 14V5a3 3 0 0 1 6 0v9a5 5 0 1 1-6 0zm3-6v10"/></svg>Ощущается <b id="feels"></b></span>
+          <span><svg viewBox="0 0 24 24"><path d="M2 8h9a3 3 0 1 0-3-3M2 12h17a3 3 0 1 0-3-3M4 16h10a3 3 0 1 1-3 3"/></svg>Ветер <b id="wind"></b></span>
+          <span><svg viewBox="0 0 24 24"><path d="M12 2S5 10 5 15a7 7 0 0 0 14 0C19 10 12 2 12 2zM9 15a3 3 0 0 0 2 3"/></svg>Влажность <b id="humidity"></b></span>
         </div>
-    </main>
-    <footer class="footer">
-        <div class="container">
-
-        </div>
-    </footer>
-    <div class="container">
-
-        <div class="favorites">
-            <h2 class="favorites-title">Мои избранные города</h2>
-            <div id="favoritesList" class="favorites-list"></div>
-
-        </div>
-
-        <div id="selectedCityWeather" class="selected-city-weather"></div>
+      </div>
     </div>
+  </header>
+  <main class="wrap">
+    <section class="favorites"><h2>Избранное</h2><div id="favorites"></div></section>
+    <div id="forecast" hidden>
+      <section class="hourly">
+        <div class="section-title"><h2>По часам</h2><div class="arrows"><button id="prev" aria-label="Предыдущие часы">←</button><button id="next" aria-label="Следующие часы">→</button></div></div>
+        <div id="hours"></div>
+        <div class="sun"><div><span>Восход</span><strong id="rise"></strong></div>
+          <svg viewBox="0 0 300 52" preserveAspectRatio="none" aria-hidden="true"><path d="M1 49Q150 -40 299 49" stroke="#e59522" stroke-dasharray="4 5"/><path d="M1 49H299" stroke="#c9d5e7"/><circle id="sun" cx="150" cy="5" r="6" stroke="#ffbe4d" fill="#ffbe4d"/></svg>
+        <div><span>Закат</span><strong id="set"></strong></div></div>
+      </section>
+      <section class="weekly"><h2>На 7 дней</h2><div id="days"></div></section>
+    </div>
+  </main>
+  <footer class="wrap"><span>Время местное для выбранного города</span><a href="https://open-meteo.com/" rel="noreferrer">Данные Open-Meteo</a></footer>
 </body>
-<script src="https://ajax.googleapis.com/ajax/libs/jquery/3.3.1/jquery.min.js"></script>
-<script src="https://code.jquery.com/ui/1.12.1/jquery-ui.js"></script>
-<script src="https://unpkg.com/unidecode@1.1.1/lib/index.js"></script>
-<script>
-    $(function() {
-        function addToFavorites(cityName) {
-            if (cityName.trim() === "") {
-                return;
-            }
-            var favorites = JSON.parse(localStorage.getItem("favorites")) || [];
-            var lowercaseCityName = cityName.toLowerCase();
-            if (favorites.some(function(item) {
-                    return item.toLowerCase() === lowercaseCityName;
-                })) {
-                alert("Город уже есть в избранном!");
-            } else {
-                favorites.push(cityName);
-                localStorage.setItem("favorites", JSON.stringify(favorites));
-                updateFavoritesList();
-            }
-        }
-
-        function removeFromFavorites(cityName) {
-            var favorites = JSON.parse(localStorage.getItem("favorites")) || [];
-            var lowercaseCityName = cityName.toLowerCase();
-            var index = favorites.findIndex(function(item) {
-                return item.toLowerCase() === lowercaseCityName;
-            });
-            if (index !== -1) {
-                favorites.splice(index, 1);
-                localStorage.setItem("favorites", JSON.stringify(favorites));
-                updateFavoritesList();
-            }
-        }
-
-        function updateFavoritesList() {
-            var favorites = JSON.parse(localStorage.getItem("favorites")) || [];
-            var favoritesList = $("#favoritesList");
-            favoritesList.empty();
-            for (var i = 0; i < favorites.length; i++) {
-                var cityName = favorites[i];
-                var listItem = $("<div class='favorite-item'>" + cityName +
-                    "<button class='remove-favorite-button'>x</button></div>");
-                favoritesList.append(listItem);
-                listItem.click(function() {
-                    var selectedCityName = $(this).text().slice(0, -1);
-                    displayWeatherForCity(selectedCityName);
-                });
-            }
-        }
-
-        function displayWeatherForCity(cityName) {
-            $("#selectedCityWeather").empty();
-            $.getJSON("https://api.openweathermap.org/data/2.5/weather?q=" + cityName +
-                "&appid=6cfa59fa4d915fc369cf8c1953dd7ac4&units=metric&lang=" + (localStorage
-                    .getItem("language") || "en"),
-                function(data) {
-                    var div = $("#selectedCityWeather");
-                    var temperatureCelsius = Math.round(data.main.temp);
-                    var weatherDescription = data.weather[0].description;
-                    div.append("<h3>Погода в " + cityName + "</h3>");
-                    div.append("<p>" + weatherDescription + "</p>");
-                    div.append("<p>Температура: " + temperatureCelsius + "°C</p>");
-                    div.append("<img src='https://openweathermap.org/img/w/" + data.weather[0]
-                        .icon + ".png' alt='" + weatherDescription + "'>");
-                });
-        }
-        $("#addToFavoritesButton").click(function() {
-            var cityName = $("#city").val();
-            addToFavorites(cityName);
-        });
-        $(document).on("click", ".remove-favorite-button", function() {
-            var listItem = $(this).parent();
-            var cityName = listItem.text().slice(0, -1);
-            removeFromFavorites(cityName);
-        });
-        $("#city").autocomplete({
-            source: function(request, response) {
-                var searchTerm = request.term;
-                $.getJSON("https://api.openweathermap.org/data/2.5/find?q=" + searchTerm +
-                    "&appid=6cfa59fa4d915fc369cf8c1953dd7ac4&units=metric&lang=ru",
-                    function(data) {
-                        var cities = [];
-                        for (var i = 0; i < data.list.length; i++) {
-                            cities.push(data.list[i].name);
-                        }
-                        response(cities);
-                    });
-            },
-            minLength: 2
-        });
-        $("#city").on("input", function() {
-            var cityName = $(this).val();
-            $("#weather").empty();
-            if (cityName.trim() !== "") {
-                displayWeatherForCity(cityName);
-            }
-        });
-        updateFavoritesList();
-    });
-</script>
-
 </html>
